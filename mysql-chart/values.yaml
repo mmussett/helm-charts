@@ -1,0 +1,35 @@
+# Default values for MySQL Helm chart
+
+namespace:
+  name: tibco
+  create: true
+
+image:
+  repository: mysql
+  tag: "8.4.2"
+  pullPolicy: IfNotPresent
+
+mysql:
+  rootPassword: "tibco123!"
+
+service:
+  type: ClusterIP
+  port: 3306
+  clusterIP: None
+
+resources:
+  requests:
+    memory: "512Mi"
+    cpu: "500m"
+  limits:
+    memory: "1Gi"
+    cpu: "1000m"
+
+persistence:
+  enabled: true
+  storageClassName: standard
+  accessMode: ReadWriteOnce
+  size: 10Gi
+  hostPath: /mnt/data/mysql
+  nodeSelector:
+    kubernetes.io/hostname: minikube
