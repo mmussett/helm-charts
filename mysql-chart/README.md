@@ -74,6 +74,83 @@ Install with custom values:
 helm install mysql-release ./mysql-chart -f custom-values.yaml
 ```
 
+## Testing the Chart
+
+Before installing the chart, it's recommended to test and validate it.
+
+### Lint the Chart
+
+Check for potential issues or errors in the chart:
+
+```bash
+helm lint ./mysql-chart
+```
+
+### Dry Run Installation
+
+Preview what resources will be created without actually installing:
+
+```bash
+helm install mysql-release ./mysql-chart --dry-run --debug
+```
+
+This will:
+- Validate the chart syntax
+- Render all templates with the provided values
+- Display the resulting Kubernetes manifests
+- Show any errors without creating resources
+
+### Template Rendering
+
+Render templates locally to inspect the generated manifests:
+
+```bash
+# Render all templates
+helm template mysql-release ./mysql-chart
+
+# Render with custom values
+helm template mysql-release ./mysql-chart \
+  --set mysql.rootPassword="test-password" \
+  --set namespace.name="testing"
+
+# Save rendered output to a file for review
+helm template mysql-release ./mysql-chart > rendered-manifests.yaml
+```
+
+### Test Installation
+
+Install the chart in a test namespace:
+
+```bash
+# Create a test namespace
+kubectl create namespace mysql-test
+
+# Install with test values
+helm install mysql-test ./mysql-chart \
+  --namespace mysql-test \
+  --set namespace.name="mysql-test" \
+  --set namespace.create=false
+
+# Verify the installation
+kubectl get all,pvc,secret -n mysql-test
+
+# Test MySQL connectivity
+kubectl exec -it -n mysql-test deployment/mysql-test-mysql -- mysql -u root -ptibco123! -e "SELECT VERSION();"
+
+# Clean up test installation
+helm uninstall mysql-test
+kubectl delete namespace mysql-test
+```
+
+### Validate Kubernetes Resources
+
+After rendering templates, validate them against Kubernetes schemas:
+
+```bash
+# Render and validate using kubectl
+helm template mysql-release ./mysql-chart | kubectl apply --dry-run=client -f -
+```
+
 ## Configuration
 
 ### Key Configuration Parameters
