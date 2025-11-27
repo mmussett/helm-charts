@@ -31,7 +31,6 @@ mysql-chart/
 To install the chart with the release name `mysql-release`:
 
 ```bash
-cd /opt/tibco/bcce/mysql/deployment
 helm install mysql-release ./mysql-chart
 ```
 
