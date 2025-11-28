@@ -1,0 +1,10 @@
+apiVersion: v2
+name: tibems
+description: A Helm chart for TIBCO EMS deployment on Kubernetes
+type: application
+version: 1.0.0
+appVersion: "10.3.0"
+keywords:
+  - tibco
+  - ems
+  - messaging

@@ -1,0 +1,60 @@
+
+
+emserver:
+  logLevel: "info"
+  ems_public_port: "30722"
+  ems_public_probe_port: "30726"
+  ems_lb_port: "30724"
+  probe_lb_port: "30728"
+  ems_storage_size: "10Gi"
+  service_name: "emsservers"
+  listen_port: "7222"
+  probe_port: "7220"
+  storageClass: "ems-ssd"
+  use_oauth2: "false"
+  user_claim: "user"
+  group_claim: "group"
+  oauth2_key: "jwks.json"
+ # lbsourcerange: "0.0.0.0./0"
+
+image:
+  repository: registry.vmlab.live:8443/ems
+  tag: "10.3.0"
+  pullPolicy: IfNotPresent
+  pullSecret: ""
+  # Example: Set to the name of your Kubernetes secret containing registry credentials
+  # pullSecret: "registry-secret"
+
+imageCredentials:
+  name: registry-secret
+  registry: registry.vmlab.live:8443
+  username: ######
+  password: ######
+  email: #####
+# 
+# When imageCredentials is defined, a Secret will be created automatically.
+# The secret name will be used as image.pullSecret automatically.
+
+resources:
+  requests:
+    memory: "512Mi"
+    cpu: "500m"
+  limits:
+    memory: "1Gi"
+    cpu: "1000m"
+
+service:
+  listen_port: "7222"
+  ems_public_port: "30722"
+  ems_public_probe_port: "30726"
+  probe_name: "emsprobe"
+  probe_port: "7220"
+
+persistence:
+  enabled: true
+  storageClassName: standard
+  accessMode: ReadWriteOnce
+  size: 10Gi
+  hostPath: /mnt/data/mysql
+  nodeSelector:
+    kubernetes.io/hostname: minikube
