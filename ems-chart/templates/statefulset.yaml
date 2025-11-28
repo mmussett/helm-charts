@@ -1,0 +1,120 @@
+# Copyright (c) 2023 Cloud Software Group, Inc. All Rights Reserved. Confidential and Proprietary.
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ template "name" . }}
+  namespace: "{{ .Release.Namespace }}"
+  labels:
+    {{ include "labels" . | nindent 4 }}
+  annotations:
+    ems.tibco.com/release:  {{ .Values.lastRelease | default "first" | quote }}
+spec:
+  podManagementPolicy: Parallel
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ template "name" . }}
+  serviceName: {{ template "name" . }}
+  template:
+     metadata:
+       labels:
+         name: {{ template "name" . }}
+       name: {{ template "name" . }}
+       labels:
+        {{ include "labels" . | nindent 8 }}
+       annotations:
+         cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+         ems.tibco.com/release:  {{ .Values.lastRelease | default "first" | quote }}
+     spec:
+       {{- if or .Values.image.pullSecret .Values.imageCredentials }}
+       imagePullSecrets:
+         - name: {{ .Values.image.pullSecret | default .Values.imageCredentials.name | default "registry-secret" }}
+       {{- end }}
+       initContainers:
+       - name: ems-volume-mount
+         image: busybox
+         command: ["sh", "-c", "chmod -R 777 /shared"]
+         volumeMounts:
+         - name: tibemsd-volume
+           mountPath: /shared
+       containers:
+       - name: "{{ template "name" . }}-container"
+         image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+         imagePullPolicy: {{  .Values.image.pullPolicy }}
+         env:
+         - name: EMS_NODE_NAME
+           valueFrom:
+             fieldRef:
+               fieldPath: metadata.name
+         - name: POD_NAME
+           valueFrom:
+             fieldRef:
+               apiVersion: v1
+               fieldPath: metadata.name
+         - name: EMS_PUBLIC_PORT
+           value: {{ (.Values.service.ems_public_port) | quote }}
+         - name: EMS_SERVICE_NAME
+           value: "{{ template "name" . }}"
+         - name: EMS_PROBE_PORT
+           value: {{ (.Values.service.probe_port) | quote }}
+         - name: EMS_PUBLIC_PROBE_PORT
+           value: {{ (.Values.service.ems_public_probe_port) | quote }}
+         - name: USE_OAUTH2
+           value: {{ (.Values.emserver.use_oauth2) | quote }}
+         - name: OAUTH2_KEY
+           value:  {{ (.Values.emserver.oauth2_key) | quote }}
+         - name: USER_CLAIM
+           value:  {{ (.Values.emserver.user_claim) | quote }}
+         - name: GROUP_CLAIM
+           value:  {{ (.Values.emserver.group_claim) | quote }}
+         args:
+         - 'file'
+         livenessProbe:
+           httpGet:
+             path: /isLive
+             port: probe-tcp
+           initialDelaySeconds: 1
+           timeoutSeconds: 5
+           periodSeconds: 6
+         readinessProbe:
+           httpGet:
+             path: /isReady
+             port: probe-tcp
+           initialDelaySeconds: 1
+           timeoutSeconds: 5
+           periodSeconds: 6
+         ports:
+         - containerPort: {{ (.Values.service.listen_port) }}
+           name: tibemsd-tcp
+           protocol: TCP
+         - containerPort: {{ (.Values.service.probe_port) }}
+           name: probe-tcp
+           protocol: TCP
+         resources: {}
+         securityContext:
+           runAsUser: 1000
+         terminationMessagePath: /dev/termination-log
+         terminationMessagePolicy: File
+         volumeMounts:
+         - mountPath: /shared
+           name: tibemsd-volume
+         - mountPath: /etc/tiboauth
+           name: tiboauth-secret-volume 
+           readOnly: true
+       volumes:
+       - name: tiboauth-secret-volume
+         secret:
+           secretName: tiboauth-secret
+           optional: true
+  volumeClaimTemplates:
+  - metadata:
+      name: tibemsd-volume
+    spec:
+      accessModes:
+        - {{ .Values.persistence.accessMode }}
+      storageClassName: {{ .Values.persistence.storageClassName }}
+      resources:
+       requests:
+          storage: {{ .Values.persistence.size }}
