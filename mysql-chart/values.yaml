@@ -1,9 +1,5 @@
 # Default values for MySQL Helm chart
 
-namespace:
-  name: tibco
-  create: true
-
 image:
   repository: mysql
   tag: "8.4.2"
