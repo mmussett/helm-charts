@@ -13,3 +13,23 @@ spec:
       port: {{ .Values.service.port }}
       targetPort: 3306
   clusterIP: {{ .Values.service.clusterIP }}
+---
+{{- if .Values.nodePortService.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mysql.fullname" . }}-nodeport
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "mysql.labels" . | nindent 4 }}
+    service-type: external
+spec:
+  type: NodePort
+  selector:
+    {{- include "mysql.selectorLabels" . | nindent 4 }}
+  ports:
+    - protocol: TCP
+      port: {{ .Values.service.port }}
+      targetPort: 3306
+      nodePort: {{ .Values.nodePortService.nodePort }}
+{{- end }}

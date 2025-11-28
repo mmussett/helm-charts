@@ -13,6 +13,12 @@ service:
   port: 3306
   clusterIP: None
 
+# NodePort service for external access
+nodePortService:
+  enabled: true
+  nodePort: 30306
+  # If enabled, creates a separate NodePort service for external access
+
 resources:
   requests:
     memory: "512Mi"

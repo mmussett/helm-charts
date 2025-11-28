@@ -157,8 +157,6 @@ helm template mysql-release ./mysql-chart | kubectl apply --dry-run=client -f -
 
 | Parameter | Description | Default |
 |-----------|-------------|---------|
-| `namespace.name` | Kubernetes namespace | `tibco` |
-| `namespace.create` | Create namespace if it doesn't exist | `true` |
 | `image.repository` | MySQL Docker image repository | `mysql` |
 | `image.tag` | MySQL version | `8.4.2` |
 | `mysql.rootPassword` | MySQL root password | `tibco123!` |
